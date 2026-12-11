@@ -53,7 +53,7 @@ executable queryengine
         containers,
         dhscanner-ast >= 1.6.0,
         dhscanner-bitcode >= 2.5.0,
-        dhscanner-kbgen >= 2.12.1,
+        dhscanner-kbgen >= 2.13.0,
         dhscanner-kbapi >= 3.2.0,
         yesod-core,
         http-types,
