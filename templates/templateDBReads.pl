@@ -7,7 +7,9 @@
 % within a bounded number of hops, each with the call sites from the
 % endpoint down to the callable that contains the read
 % ( `callgraph_reaches_call_bounded_chain/4` ). A read of every column
-% ( `'*'` ) is a read of the requested one too.
+% ( `'*'` ) is a read of the requested one too, and when the requested
+% column is `'*'` ( a write of a whole row from an array, eg
+% `Model::firstOrNew( $attrs, $values )` ) a read of any column matches.
 %
 % Slots :
 %
@@ -57,10 +59,14 @@ main :-
             callgraph_reaches_call_bounded_chain(Endpoint, Read, NumHops, Chain),
             member(ModelClass, ModelClasses),
             sinks_db_read_column(Read, ModelClass, ReadColumn),
-            memberchk(ReadColumn, [Column, '*'])
+            db_read_matches_column(ReadColumn, Column)
         )),
         Matches
     ),
     !,
     json_write_dict(current_output, Matches, [width(0)]),
     nl.
+
+db_read_matches_column(_, '*') :- !.
+db_read_matches_column(ReadColumn, Column) :-
+    memberchk(ReadColumn, [Column, '*']).
