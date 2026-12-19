@@ -16,9 +16,10 @@
 %   {ALLOW_INTER_PROCEDURAL} - `true` to fall back to the inter-procedural hop, else `fail`
 %
 % Output : { path } with path the JSON list of location atoms ( From first,
-% To last ), plus { model, column } when To writes to a db and the path
-% goes through the value it stores ( sinks_db_write_column/4 ), or
-% `null` when there is no path.
+% To last ), plus { columns } when To writes to a db and the path goes
+% through the value it stores ( sinks_db_write_column/4 ) : every
+% { model, column } it may store it in ( a write whose model is a value may
+% store it in several models ), or `null` when there is no path.
 % ------------------------------------------------------------------
 
 :- dynamic kb_dataflow_edge/2.
@@ -40,11 +41,13 @@ main :-
     From = '{FROM_ATOM}',
     To = '{TO_ATOM}',
     MaxLength = {LIMIT_LENGTH},
-    (   path(From, To, MaxLength, Edges)
+    (   path_to_sink(From, To, MaxLength, Edges)
     ->  findall(Node, member((_, Node), Edges), Rest),
         Path = [From|Rest],
-        (   db_write_on_path(To, Path, Model, Column)
-        ->  json_write_dict(current_output, _{ path: Path, model: Model, column: Column }, [width(0)])
+        findall(_{ model: Model, column: Column }, db_write_on_path(To, Path, Model, Column), Columns0),
+        sort(Columns0, Columns),
+        (   Columns \== []
+        ->  json_write_dict(current_output, _{ path: Path, columns: Columns }, [width(0)])
         ;   json_write_dict(current_output, _{ path: Path }, [width(0)])
         )
     ;   json_write_dict(current_output, null, [width(0)])
@@ -52,12 +55,28 @@ main :-
     nl.
 
 % `To` writes to a db and the path goes through the value it stores in
-% `Column` of the 1st party model named `Model`
+% `Column` of the 1st party model named `Model` ( every such pair )
 db_write_on_path(To, Path, Model, Column) :-
     sinks_db_write_column(To, ModelClass, Column, Value),
     memberchk(Value, Path),
-    kb_class_def(ModelClass, Model, _),
-    !.
+    kb_class_def(ModelClass, Model, _).
+
+% an SSRF sink with a known url arg is reached through that arg only ( a
+% value in its body or headers does not choose where the request goes ) :
+% the path ends at the arg, then the sink ; any other target, through any arg
+path_to_sink(From, To, MaxLength, Edges) :-
+    findall(Arg, sinks_ssrf_url_arg(To, Arg), Args),
+    Args \== [],
+    !,
+    (   memberchk(From, Args)
+    ->  Edges = [(From, To)]
+    ;   member(Arg, Args),
+        path(From, Arg, MaxLength, ArgEdges),
+        !,
+        append(ArgEdges, [(Arg, To)], Edges)
+    ).
+path_to_sink(From, To, MaxLength, Edges) :-
+    path(From, To, MaxLength, Edges).
 
 path(From, To, MaxLength, Edges) :-
     between(1, MaxLength, N),

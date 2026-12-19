@@ -11,6 +11,7 @@ import qualified ConstStringsApi
 import qualified DataFlowPathApi
 import qualified SanitizersApi
 import qualified DBReadsApi
+import qualified StoredInputReadersApi
 
 -- | Dispatch a Kbapi 'Query' to its handler module.
 --
@@ -20,7 +21,8 @@ import qualified DBReadsApi
 -- input to a sink, and `SelectSanitizers` the `if` that guards it.
 --
 -- `SelectDBReads` the reads of a stored column an endpoint reaches ( the
--- read side of a stored taint ).
+-- read side of a stored taint ), `SelectStoredInputReaders` the endpoints
+-- that read a stored column back into a sink, without naming them.
 --
 -- `SelectComments` has no handler yet and answers empty.
 queryApi :: Query -> ApiEnv QueryResult
@@ -31,3 +33,4 @@ queryApi (SelectDataFlowPath q) = DataFlowPathApi.query q
 queryApi (SelectSanitizers q) = SanitizersApi.query q
 queryApi (SelectComments _) = pure (FoundCommentsInFunction WithComments.Content { WithComments.total = 0, WithComments.matches = [] })
 queryApi (SelectDBReads q) = DBReadsApi.query q
+queryApi (SelectStoredInputReaders q) = StoredInputReadersApi.query q
