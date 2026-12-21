@@ -61,6 +61,15 @@ db_write_on_path(To, Path, Model, Column) :-
     memberchk(Value, Path),
     kb_class_def(ModelClass, Model, _).
 
+% a scalar user input ( an id, a number, a flag, a date, `dataflow_scalar_input/1` )
+% cannot carry text : it chooses which record is read ( a DBRead sink ), and
+% reaches no other sink
+path_to_sink(From, To, _, _) :-
+    dataflow_scalar_input(From),
+    \+ sinks_db_read(To),
+    !,
+    fail.
+
 % an SSRF sink with a known url arg is reached through that arg only ( a
 % value in its body or headers does not choose where the request goes ) :
 % the path ends at the arg, then the sink ; any other target, through any arg
