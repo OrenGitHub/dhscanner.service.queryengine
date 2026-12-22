@@ -65,8 +65,10 @@ factsFromJsonArray = go (runParser elements)
 -- | The sorted kb file of a stream of facts, and the number of facts.
 -- `Left` : the body is not a json array of facts, or the sort failed. No
 -- file is left behind then : a kb is returned only when every fact decoded.
-writeFactsStreamToTempFile :: MonadIO m => ConduitT () BS.ByteString m () -> m (Either String (FilePath, Int))
-writeFactsStreamToTempFile body = do
+-- `bodyRead` runs once the whole body is read, before the sort and the
+-- qlf compile ( long, and silent on the connection ).
+writeFactsStreamToTempFile :: MonadIO m => IO () -> ConduitT () BS.ByteString m () -> m (Either String (FilePath, Int))
+writeFactsStreamToTempFile bodyRead body = do
     tmpDir <- liftIO getTemporaryDirectory
     (unsortedPath, unsorted) <- liftIO (openTempFile tmpDir "kb_unsorted_XXXXXXXX.pl")
     liftIO (hSetBinaryMode unsorted True >> hSetBuffering unsorted (BlockBuffering (Just 1048576)))
@@ -77,6 +79,7 @@ writeFactsStreamToTempFile body = do
             liftIO (removeFile unsortedPath)
             pure (Left err)
         Right () -> liftIO $ do
+            bodyRead
             sorted <- sortRecords tmpDir unsortedPath
             removeFile unsortedPath
             mapM_ qcompileKb sorted

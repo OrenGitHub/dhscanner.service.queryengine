@@ -70,11 +70,12 @@ path_to_sink(From, To, _, _) :-
     !,
     fail.
 
-% an SSRF sink with a known url arg is reached through that arg only ( a
-% value in its body or headers does not choose where the request goes ) :
+% an SSRF or open redirect sink with a known url arg is reached through that arg only ( a
+% value in its body or headers, or the request object passed beside it, does not
+% choose where the request goes ) :
 % the path ends at the arg, then the sink ; any other target, through any arg
 path_to_sink(From, To, MaxLength, Edges) :-
-    findall(Arg, sinks_ssrf_url_arg(To, Arg), Args),
+    findall(Arg, sinks_url_arg(To, Arg), Args),
     Args \== [],
     !,
     (   memberchk(From, Args)

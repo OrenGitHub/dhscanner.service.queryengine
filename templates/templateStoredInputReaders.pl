@@ -98,7 +98,7 @@ read_to_sink(Reads, Sinks, read(Read, ModelName, Column, Sink, Kind, Callable)) 
 % an SSRF sink with a known url arg counts only when the read reaches that
 % arg ( see templateDataFlowPath.pl ) ; any other sink, through any arg
 through_dangerous_arg(Sink, Read, Reached) :-
-    findall(Arg, sinks_ssrf_url_arg(Sink, Arg), Args),
+    findall(Arg, sinks_url_arg(Sink, Arg), Args),
     (   Args == []
     ->  true
     ;   member(Arg, Args),

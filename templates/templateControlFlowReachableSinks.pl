@@ -48,7 +48,7 @@ main :-
         _{ location: Call, qualifiedName: Fqn, kind: Kind },
         distinct(Call-Kind, (
             callgraph_reaches_call_bounded(Source, Call, NumHops),
-            kb_call_resolved(Call, Fqn),
+            sink_call_name(Call, Fqn),
             member(Kind, Kinds),
             sink_kind(Call, Fqn, Kind)
         )),
@@ -57,6 +57,15 @@ main :-
     !,
     json_write_dict(current_output, Matches, [width(0)]),
     nl.
+
+% the name a sink call is reported by : its resolved fqn, or a 1st party
+% package function's dir and name ( go `response.Redirect( url )`, whose
+% call has no resolved fqn, only `kb_call_1st_party_func_defined_in_dir/3` )
+sink_call_name(Call, Fqn) :- kb_call_resolved(Call, Fqn).
+sink_call_name(Call, Fqn) :-
+    \+ kb_call_resolved(Call, _),
+    kb_call_1st_party_func_defined_in_dir(Call, Func, Dir),
+    atomic_list_concat(['<1st-party-dir>[', Dir, '].', Func], Fqn).
 
 sink_kind(_, Fqn, 'FileOperationRead') :- sub_atom(Fqn, _, _, _, '.readFile').
 sink_kind(Call, _, 'FileOperationRead') :- sinks_arbitrary_file_read(Call).
