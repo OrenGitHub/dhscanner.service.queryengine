@@ -64,7 +64,9 @@ executable queryengine
         directory,
         filepath,
         wai-extra,
-        warp,
+        -- warp 3.5.0 made `pauseTimeout` a deprecated no op : the kb upload and
+        -- /api handlers rely on it to outlive the idle timeout ( Main.hs )
+        warp < 3.5,
         time,
         wai,
         aeson,
